@@ -23,6 +23,10 @@ Whenever you rebuild or change the CLI:
   - `src/things/url.ts` — URL builder
   - `src/commands/` — command implementations
 
+## Reference
+
+- [Things URL scheme](https://culturedcode.com/things/support/articles/2803573/) — official docs for add, update, show, search, json commands, parameters, auth tokens, etc.
+
 ## Conventions
 
 - 2-space indent, 120 char line width (Prettier enforced)
