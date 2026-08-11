@@ -7,7 +7,7 @@ Built for agents and scripts: every command supports `--json` output, `--dry-run
 ## Prerequisites
 
 - **macOS** with **Things 3** installed
-- **Things 3 must be running** for dispatch commands (`add`, `add-project`, `update`, `update-project`, `show`, `search`, `version`, `json`). If Things is quit or not installed, the CLI exits with a structured error (`things_not_running` / `things_not_installed`). `--dry-run` skips this check.
+- **Things 3 must be running** for dispatch commands (`add`, `add-project`, `update`, `update-project`, `show`, `search`, `version`, `json`, `list`, `get`). If Things is quit or not installed, the CLI exits with a structured error (`things_not_running` / `things_not_installed`). `--dry-run` skips this check.
 - Enable URL scheme: **Things → Settings → General → Enable Things URLs**
 - For `update`, `update-project`, and JSON with update operations: set an auth token via **Settings → General → Manage** (Things URLs section)
 
@@ -66,6 +66,8 @@ things config show        # shows whether token is set (never prints value)
 | `version`        | Show Things version                     |
 | `json`           | Import from JSON file or stdin          |
 | `history`        | Review saved created items (title + ID) |
+| `list`           | List inbox or today todos (AppleScript) |
+| `get`            | Get todo/project by ID (AppleScript)    |
 | `config`         | Manage auth token                       |
 | `help`           | Command reference                       |
 | `agents`         | Full agent onboarding playbook          |
@@ -82,26 +84,35 @@ Run `things agents` for the complete agent guide with examples.
 things add "Buy milk" --json
 things add "Dry cleaning" --when "evening@6pm" --tags "Errand"
 things history --json
+things list --inbox --json
+things get --id <todo-id> --json
 things show --id today
 things update --id <todo-id> --completed true --completion-date 2026-08-10T18:00:00-04:00 --json
 things --dry-run add "Test"
 cat plan.json | things json --stdin --json
 ```
 
+## Capabilities
+
+- **Create** via AppleScript-first (`add`, `add-project`) with URL + SQLite poll fallback
+- **Read** via AppleScript (`list --inbox|--today`, `get --id`) — requires Things running
+- **Update / navigate** via URL scheme (`update`, `show`, `search`, etc.)
+
 ## v1 limitations
 
-- **Cannot list or read todos from Things** — the URL scheme is write/navigate only (read layer planned for v2)
-- `add` and `add-project` try **AppleScript first** for synchronous IDs; unsupported flags or AppleScript failures fall back to URL dispatch + SQLite poll
+- Tag and list names must already exist in Things for URL-scheme creates
 - Created item IDs are saved to `~/.config/things/history.json`
-- When ID resolution fails or is incomplete, `--json` output includes `"idCapture": "failed"` or `"idCapture": "partial"` (human mode prints `ID capture: no match` or `ID capture: partial (n/m)`)
+- When ID resolution fails or is incomplete on URL fallback, `--json` output includes `"idCapture": "failed"` or `"idCapture": "partial"` (human mode prints `ID capture: no match` or `ID capture: partial (n/m)`)
 - Use `things history` to review saved titles and IDs for later `update` / `show`
+- Use `things list` / `things get` to read live data from Things when the app is running
 - Tag and list names must already exist in Things
 - Bulk add limited to ~250 items; ~10s rate limit between bulk operations
 
 ## v2 roadmap
 
-- **AppleScript create path** (phase 1): synchronous IDs without SQLite poll when AppleScript succeeds
-- **Read layer** (phase 2): AppleScript bridge to list Today/Inbox, search, get by ID
+- **AppleScript create path** (phase 1): done — synchronous IDs without SQLite poll when AppleScript succeeds
+- **Read layer** (phase 2): done — `things list --inbox|--today`, `things get --id`
+- **JSON import router** (phase 3): route top-level creates through AppleScript router
 - **TUI**: optional interactive browser when no flags; `--json` bypasses TUI for agents
 
 ## Development

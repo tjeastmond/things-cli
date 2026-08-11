@@ -7,7 +7,7 @@ Last updated: 2026-08-11.
 
 ## Mission
 
-**v1 is complete.** **v2 phase 1 (AppleScript-first create) is done.** Next priority: **v2 phase 2 (read layer)** — `things list`, `things get` via AppleScript.
+**v1 is complete.** **v2 phase 1 (AppleScript-first create) is done.** **v2 phase 2 (read layer) is done.** Next priority: **v2 phase 3 (JSON import router)**.
 
 Strategic direction: hybrid CLI — AppleScript for create + read (sync IDs), URL scheme for update/navigate, SQLite poll as fallback only.
 
@@ -24,32 +24,20 @@ Strategic direction: hybrid CLI — AppleScript for create + read (sync IDs), UR
 
 ## Uncommitted work (review before commit)
 
-Large feature batch is **local only** (not on `main` remote as of handoff):
-
-| Area                            | Files                                                                                                                                                          |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| History + ID capture            | `src/config/history.ts`, `src/commands/history.ts`, `src/things/create-items.ts`, `src/things/db.ts`, `tests/history.test.ts`, `tests/db.test.ts`              |
-| Runtime guard                   | `src/things/runtime.ts`, `tests/runtime.test.ts`, `src/index.ts`                                                                                               |
-| idCapture feedback              | `src/cli/output.ts`, `src/commands/shared.ts`, `src/commands/json.ts`                                                                                          |
-| v2 phase 1 (AppleScript create) | `src/things/applescript.ts`, `src/things/router.ts`, `tests/applescript.test.ts`, `tests/router.test.ts`, `src/commands/add.ts`, `src/commands/add-project.ts` |
-| Docs                            | `PLAN.md`, `README.md`, `AGENTS.md`, `src/ui/help.ts`, `HANDOFF.md`                                                                                            |
-| Hook state                      | `.cursor/hooks/state/*` (usually exclude from commits)                                                                                                         |
-
-Verify before commit:
+None — phase 2 read layer committed locally. Verify before push:
 
 ```bash
-bun run check    # typecheck + 79 tests + format
+bun run check    # typecheck + tests + format
 bun run build    # required after any src change — compiles dist/things
 ```
 
-Suggested smoke tests (Things must be running for first two):
+Suggested smoke tests (Things must be running):
 
 ```bash
-things add "Handoff smoke" --json     # → sync id via AppleScript (no idCapture)
+things list --inbox --json
+things get --id <id-from-list> --json
+things add "Handoff smoke" --json
 things history --json
-# quit Things
-things add "Should fail" --json       # → things_not_running
-things add "Dry" --dry-run            # → skips guard
 ```
 
 ---
@@ -58,7 +46,7 @@ things add "Dry" --dry-run            # → skips guard
 
 ### Commands
 
-`add`, `add-project`, `update`, `update-project`, `show`, `search`, `version`, `json`, `history`, `config`, `help`, `agents`
+`add`, `add-project`, `update`, `update-project`, `show`, `search`, `version`, `json`, `history`, `list`, `get`, `config`, `help`, `agents`
 
 ### v1 features (complete — PLAN V1-1 through V1-5)
 
@@ -74,6 +62,12 @@ things add "Dry" --dry-run            # → skips guard
 3. **Wired** — `add` and `add-project` use router; update/show/search/json stay on URL path.
 4. **Supported AS flags** — title, notes, tags, when (today/someday/anytime), list, area, completed/canceled, reveal. Unsupported flags (bulk titles, checklist-items, deadlines, dates, nested to-dos, etc.) route to URL fallback.
 
+### v2 phase 2 (complete — PLAN V2-5, V2-7)
+
+1. **AppleScript read** (`src/things/applescript.ts`) — `listTodos()`, `getThingById()`; injectable executor for tests.
+2. **Commands** — `things list --inbox|--today --json`, `things get --id <id> --json`.
+3. **Gated** — `list` and `get` require Things running (dispatch commands).
+
 ### Architecture today
 
 ```text
@@ -83,6 +77,7 @@ src/index.ts
         ├── add.ts / add-project.ts → router.ts
         │     ├── applescript.ts   ← primary create (sync id)
         │     └── url.ts + db.ts   ← fallback (URL open + poll)
+        ├── list.ts / get.ts  → applescript.ts (read)
         ├── shared.ts         # runThingsCommand → URL (non-create)
         ├── json.ts           # custom JSON import (URL + DB poll today)
         └── history.ts        # read local history only
@@ -106,7 +101,7 @@ Key modules:
 | V1-1–V1-5  | Runtime guard, idCapture, docs, THINGS_DB | **Done**                         |
 | V1-6–V1-10 | launch, doctor, TUI, etc.                 | **Deferred/rejected** per rubric |
 | V2-1–V2-4  | AppleScript + router + wired add          | **Done**                         |
-| V2-5–V2-7  | Read layer (`list`, `get`)                | **Next — phase 2**               |
+| V2-5–V2-7  | Read layer (`list`, `get`)                | **Done**                         |
 | V2-6       | Route `json` creates through router       | **Phase 3**                      |
 | V2-8       | Optional TUI                              | **Phase 4 / optional**           |
 
@@ -114,21 +109,12 @@ Key modules:
 
 ## Your next tasks (ordered)
 
-### 1. v2 phase 2 — Read path (main work)
-
-Follow PLAN.md § "Phase 2 — Read path":
-
-1. AppleScript: list inbox/today, get todo/project by id
-2. New commands: `things list --inbox --json`, `things get --id <id> --json`
-3. Tests with mocked `osascript` output
-
-### 2. v2 phase 3 — JSON import router
+### 1. v2 phase 3 — JSON import router
 
 - Route top-level creates in `json` command through `router.ts`; updates stay URL + auth
 
-### 3. User review
+### 2. User review
 
-- Ask user if they want a commit/PR for the uncommitted batch (one PR vs split)
 - OK to push after their review?
 
 ---
