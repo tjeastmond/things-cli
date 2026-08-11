@@ -4,6 +4,14 @@ export interface OpenOptions {
   background?: boolean;
 }
 
+type OpenThingsUrlFn = (url: string, options: OpenOptions) => Promise<boolean>;
+
+let openThingsUrlOverride: OpenThingsUrlFn | null = null;
+
+export function setOpenThingsUrlOverride(fn: OpenThingsUrlFn | null): void {
+  openThingsUrlOverride = fn;
+}
+
 export function buildOpenCommand(url: string, options: Pick<OpenOptions, 'background'>): string[] {
   if (options.background !== false) {
     return ['open', '-g', url];
@@ -12,6 +20,10 @@ export function buildOpenCommand(url: string, options: Pick<OpenOptions, 'backgr
 }
 
 export async function openThingsUrl(url: string, options: OpenOptions): Promise<boolean> {
+  if (openThingsUrlOverride) {
+    return openThingsUrlOverride(url, options);
+  }
+
   if (options.dryRun) {
     return false;
   }
