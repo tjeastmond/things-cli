@@ -12,7 +12,9 @@ import { runSearch } from './commands/search.ts';
 import { runVersion } from './commands/version.ts';
 import { runJson } from './commands/json.ts';
 import { runConfig } from './commands/config.ts';
+import { runHistory } from './commands/history.ts';
 import { runHelp, runAgents } from './commands/help.ts';
+import { ensureThingsReady } from './things/runtime.ts';
 
 const COMMANDS = [
   'add',
@@ -23,10 +25,22 @@ const COMMANDS = [
   'search',
   'version',
   'json',
+  'history',
   'config',
   'help',
   'agents',
 ] as const;
+
+const DISPATCH_COMMANDS = new Set<CommandName>([
+  'add',
+  'add-project',
+  'update',
+  'update-project',
+  'show',
+  'search',
+  'version',
+  'json',
+]);
 
 type CommandName = (typeof COMMANDS)[number];
 
@@ -70,6 +84,13 @@ async function main(): Promise<number> {
     return EXIT_USAGE;
   }
 
+  if (DISPATCH_COMMANDS.has(command) && !parsed.global.dryRun) {
+    const guardExit = await ensureThingsReady(ctx, { dryRun: parsed.global.dryRun });
+    if (guardExit !== null) {
+      return guardExit;
+    }
+  }
+
   switch (command) {
     case 'add':
       return runAdd(ctx, parsed);
@@ -87,6 +108,8 @@ async function main(): Promise<number> {
       return runVersion(ctx, parsed);
     case 'json':
       return runJson(ctx, parsed);
+    case 'history':
+      return runHistory(ctx, parsed);
     case 'config':
       return runConfig(ctx, parsed);
     case 'help':
