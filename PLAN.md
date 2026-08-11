@@ -42,15 +42,15 @@ Each candidate item is scored 1–5 on six criteria. **Include in plan if averag
 
 ### v2 (AppleScript-first)
 
-| ID   | Item                                                          |  N  |  A  |  S  | AS  |  C  |  R  | **Avg** | Verdict                   |
-| ---- | ------------------------------------------------------------- | :-: | :-: | :-: | :-: | :-: | :-: | :-----: | ------------------------- |
-| V2-1 | **`src/things/applescript.ts`** — run osascript, typed errors |  5  |  5  |  5  |  5  |  4  |  4  | **4.7** | **v2 phase 1**            |
-| V2-2 | **`src/things/router.ts`** — pick AS vs URL vs DB fallback    |  5  |  5  |  5  |  5  |  3  |  4  | **4.5** | **v2 phase 1**            |
-| V2-3 | **`add` / `add-project` via AppleScript** (sync id)           |  5  |  5  |  5  |  5  |  3  |  4  | **4.5** | **v2 phase 1**            |
-| V2-4 | **DB poll as fallback only** when AS fails                    |  4  |  5  |  5  |  4  |  4  |  4  | **4.3** | **v2 phase 1**            |
-| V2-5 | **AppleScript read**: inbox/today list, get by id             |  4  |  5  |  4  |  5  |  2  |  3  | **3.8** | **v2 phase 2**            |
-| V2-6 | **`json` create** routed through router (AS + fallback)       |  3  |  4  |  4  |  4  |  2  |  3  | **3.3** | **v2 phase 3**            |
-| V2-7 | **`things list` / `things get`** commands (read layer)        |  4  |  5  |  4  |  5  |  2  |  3  | **3.8** | **v2 phase 2**            |
+| ID   | Item                                                          |  N  |  A  |  S  | AS  |  C  |  R  | **Avg** | Verdict                            |
+| ---- | ------------------------------------------------------------- | :-: | :-: | :-: | :-: | :-: | :-: | :-----: | ---------------------------------- |
+| V2-1 | **`src/things/applescript.ts`** — run osascript, typed errors |  5  |  5  |  5  |  5  |  4  |  4  | **4.7** | **v2 phase 1**                     |
+| V2-2 | **`src/things/router.ts`** — pick AS vs URL vs DB fallback    |  5  |  5  |  5  |  5  |  3  |  4  | **4.5** | **v2 phase 1**                     |
+| V2-3 | **`add` / `add-project` via AppleScript** (sync id)           |  5  |  5  |  5  |  5  |  3  |  4  | **4.5** | **v2 phase 1**                     |
+| V2-4 | **DB poll as fallback only** when AS fails                    |  4  |  5  |  5  |  4  |  4  |  4  | **4.3** | **v2 phase 1**                     |
+| V2-5 | **AppleScript read**: inbox/today list, get by id             |  4  |  5  |  4  |  5  |  2  |  3  | **3.8** | **v2 phase 2**                     |
+| V2-6 | **`json` create** routed through router (AS + fallback)       |  3  |  4  |  4  |  4  |  2  |  3  | **3.3** | **v2 phase 3**                     |
+| V2-7 | **`things list` / `things get`** commands (read layer)        |  4  |  5  |  4  |  5  |  2  |  3  | **3.8** | **v2 phase 2**                     |
 | V2-8 | Optional TUI over read layer                                  |  2  |  2  |  2  |  3  |  1  |  3  | **2.2** | **Rejected** (v2 phase 4 canceled) |
 
 **Plan grade: B+ → A- after V1-1–V1-4 ship.** Rubric rejects feature creep (TUI, helper.app, history search) and keeps AppleScript as the strategic id/read path.
@@ -191,11 +191,11 @@ things add "Dry" --dry-run              # → skips guard, no open
 
 ## Decision log
 
-| Date       | Decision                      | Rationale                                           |
-| ---------- | ----------------------------- | --------------------------------------------------- |
-| 2026-08-10 | SQLite poll for v1 ids        | x-callback opens browser; AS deferred to v2         |
-| 2026-08-10 | AppleScript primary in v2     | Sync id, official create path, enables read layer   |
-| 2026-08-10 | Runtime guard in v1           | Silent no-ops when Things quit; prerequisite for AS |
-| 2026-08-10 | Reject TUI/helper.app for now | Rubric avg &lt; 3.5; not needed for agent MVP       |
-| 2026-08-11 | v2 phase 1 shipped            | AS create for add/add-project; URL+DB fallback only |
+| Date       | Decision                      | Rationale                                             |
+| ---------- | ----------------------------- | ----------------------------------------------------- |
+| 2026-08-10 | SQLite poll for v1 ids        | x-callback opens browser; AS deferred to v2           |
+| 2026-08-10 | AppleScript primary in v2     | Sync id, official create path, enables read layer     |
+| 2026-08-10 | Runtime guard in v1           | Silent no-ops when Things quit; prerequisite for AS   |
+| 2026-08-10 | Reject TUI/helper.app for now | Rubric avg &lt; 3.5; not needed for agent MVP         |
+| 2026-08-11 | v2 phase 1 shipped            | AS create for add/add-project; URL+DB fallback only   |
 | 2026-08-11 | Cancel v2 phase 4 (TUI)       | User skip; rubric avg 2.2; agent-first CLI sufficient |
