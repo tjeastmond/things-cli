@@ -3,7 +3,8 @@ import { getFlag } from '../cli/parser.ts';
 import type { OutputContext } from '../cli/output.ts';
 import { printError } from '../cli/output.ts';
 import { EXIT_USAGE } from '../cli/exit-codes.ts';
-import { printCommandHelp, runThingsCommand, type CommandDef } from './shared.ts';
+import { printCommandHelp, type CommandDef } from './shared.ts';
+import { runCreateCommand } from '../things/router.ts';
 
 const FLAGS = [
   'title',
@@ -62,5 +63,5 @@ export async function runAddProject(ctx: OutputContext, parsed: ParsedArgs): Pro
     return EXIT_USAGE;
   }
 
-  return runThingsCommand(ctx, parsed, DEF);
+  return runCreateCommand(ctx, parsed, DEF);
 }

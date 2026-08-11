@@ -3,7 +3,8 @@ import { getFlag } from '../cli/parser.ts';
 import type { OutputContext } from '../cli/output.ts';
 import { printError } from '../cli/output.ts';
 import { EXIT_USAGE } from '../cli/exit-codes.ts';
-import { printCommandHelp, runThingsCommand, type CommandDef } from './shared.ts';
+import { printCommandHelp, type CommandDef } from './shared.ts';
+import { runCreateCommand } from '../things/router.ts';
 
 const ADD_FLAGS = [
   'titles',
@@ -81,5 +82,5 @@ export async function runAdd(ctx: OutputContext, parsed: ParsedArgs): Promise<nu
 
   const extraParams = titles ? {} : { title: title! };
 
-  return runThingsCommand(ctx, parsed, DEF, extraParams);
+  return runCreateCommand(ctx, parsed, DEF, extraParams);
 }
