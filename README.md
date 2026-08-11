@@ -113,7 +113,7 @@ cat plan.json | things json --stdin --json
 - **AppleScript create path** (phase 1): done — synchronous IDs without SQLite poll when AppleScript succeeds
 - **Read layer** (phase 2): done — `things list --inbox|--today`, `things get --id`
 - **JSON import router** (phase 3): done — top-level `json` creates via AppleScript router; updates stay URL + auth
-- **TUI**: optional interactive browser when no flags; `--json` bypasses TUI for agents
+- **TUI** (phase 4): **canceled** — agent-first `--json` CLI is the interface; no interactive browser planned
 
 ## Development
 

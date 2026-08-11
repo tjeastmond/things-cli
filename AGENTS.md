@@ -51,7 +51,7 @@ Whenever you rebuild or change the CLI:
 - `things add` uses a positional title (e.g. `things add "Buy milk"`), not `--title`
 - Add/update/json commands dispatch to Things in the background (`open -g`); use `--reveal` to foreground and navigate to the item
 - Help command names use terminal-safe yellow (`chalk.yellowBright` via `theme.primary`) in help views
-- Defer TUI to v2 optional phase; create uses AppleScript-first with URL fallback
+- TUI canceled (v2 phase 4 rejected per PLAN rubric); create uses AppleScript-first with URL fallback
 
 ## Learned Workspace Facts
 

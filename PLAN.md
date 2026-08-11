@@ -51,7 +51,7 @@ Each candidate item is scored 1–5 on six criteria. **Include in plan if averag
 | V2-5 | **AppleScript read**: inbox/today list, get by id             |  4  |  5  |  4  |  5  |  2  |  3  | **3.8** | **v2 phase 2**            |
 | V2-6 | **`json` create** routed through router (AS + fallback)       |  3  |  4  |  4  |  4  |  2  |  3  | **3.3** | **v2 phase 3**            |
 | V2-7 | **`things list` / `things get`** commands (read layer)        |  4  |  5  |  4  |  5  |  2  |  3  | **3.8** | **v2 phase 2**            |
-| V2-8 | Optional TUI over read layer                                  |  2  |  2  |  2  |  3  |  1  |  3  | **2.2** | **v2 phase 4 / optional** |
+| V2-8 | Optional TUI over read layer                                  |  2  |  2  |  2  |  3  |  1  |  3  | **2.2** | **Rejected** (v2 phase 4 canceled) |
 
 **Plan grade: B+ → A- after V1-1–V1-4 ship.** Rubric rejects feature creep (TUI, helper.app, history search) and keeps AppleScript as the strategic id/read path.
 
@@ -146,9 +146,9 @@ src/index.ts
 
 - Route top-level creates through router; updates stay URL + auth
 
-### Phase 4 — Optional TUI
+### Phase 4 — Optional TUI (canceled)
 
-- Only if read layer exists; `--json` always bypasses
+- **Rejected** per rubric (V2-8 avg 2.2); not planned. Agent-first `--json` CLI is the interface.
 
 ---
 
@@ -172,7 +172,7 @@ src/index.ts
 | D     | Read layer list/get (V2-5, V2-7)        | **Done** |
 | E     | JSON create router (V2-6)               | **Done** |
 
-Next (v2 phase 4 / optional): TUI over read layer (V2-8).
+v2 roadmap complete for planned phases. V2-8 (TUI) **canceled** — no further v2 work unless user requests.
 
 ---
 
@@ -198,3 +198,4 @@ things add "Dry" --dry-run              # → skips guard, no open
 | 2026-08-10 | Runtime guard in v1           | Silent no-ops when Things quit; prerequisite for AS |
 | 2026-08-10 | Reject TUI/helper.app for now | Rubric avg &lt; 3.5; not needed for agent MVP       |
 | 2026-08-11 | v2 phase 1 shipped            | AS create for add/add-project; URL+DB fallback only |
+| 2026-08-11 | Cancel v2 phase 4 (TUI)       | User skip; rubric avg 2.2; agent-first CLI sufficient |

@@ -7,7 +7,7 @@ Last updated: 2026-08-11.
 
 ## Mission
 
-**v1 is complete.** **v2 phase 1 (AppleScript-first create) is done.** **v2 phase 2 (read layer) is done.** **v2 phase 3 (JSON import router) is done.** Next priority: **v2 phase 4 (optional TUI)** or user review/push.
+**v1 is complete.** **v2 phases 1–3 are done** (AppleScript create, read layer, JSON router). **v2 phase 4 (TUI) is canceled.** Next priority: user review/push.
 
 Strategic direction: hybrid CLI — AppleScript for create + read (sync IDs), URL scheme for update/navigate, SQLite poll as fallback only.
 
@@ -108,7 +108,7 @@ Key modules:
 | V2-1–V2-4  | AppleScript + router + wired add          | **Done**                         |
 | V2-5–V2-7  | Read layer (`list`, `get`)                | **Done**                         |
 | V2-6       | Route `json` creates through router       | **Done**                         |
-| V2-8       | Optional TUI                              | **Phase 4 / optional**           |
+| V2-8       | Optional TUI                              | **Canceled / rejected**          |
 
 ---
 
