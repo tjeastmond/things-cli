@@ -90,6 +90,11 @@ describe('createTodo', () => {
     expect(lastScript).toContain('name:"Say \\"hello\\""');
   });
 
+  test('escapes newlines in title', async () => {
+    await createTodo({ title: 'Line1\nLine2' });
+    expect(lastScript).toContain('name:"Line1\\nLine2"');
+  });
+
   test('includes optional notes and tags', async () => {
     await createTodo({ title: 'Buy milk', notes: '2%', tags: 'Errand, Home' });
     expect(lastScript).toContain('set notes of newItem to "2%"');

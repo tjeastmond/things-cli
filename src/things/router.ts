@@ -1,7 +1,6 @@
 import type { ParsedArgs } from '../cli/parser.ts';
-import { getFlag } from '../cli/parser.ts';
 import type { ThingsParams } from '../things/types.ts';
-import { buildThingsUrl, validateParams } from '../things/url.ts';
+import { buildJsonImportUrl, buildThingsUrl } from '../things/url.ts';
 import { openThingsUrl } from '../things/open.ts';
 import { extractCreateItems, type JsonCreateOperation, supportsAppleScriptJsonCreate } from '../things/create-items.ts';
 import { epochSecondsBeforeNow, findThingsDatabasePath, waitForCreatedItems } from '../things/db.ts';
@@ -15,7 +14,7 @@ import {
 } from '../cli/output.ts';
 import { EXIT_ERROR, EXIT_USAGE } from '../cli/exit-codes.ts';
 import { createViaAppleScript, supportsAppleScriptCreate } from '../things/applescript.ts';
-import { flagsToParams, type CommandDef } from '../commands/shared.ts';
+import { prepareCommandDispatch, type CommandDef } from '../commands/shared.ts';
 
 function shouldOpenInBackground(params: ThingsParams): boolean {
   return params.reveal !== true;
@@ -105,43 +104,12 @@ export async function runCreateCommand(
   def: CommandDef,
   extraParams?: ThingsParams,
 ): Promise<number> {
-  for (const required of def.requiredFlags ?? []) {
-    if (!getFlag(parsed.flags, required)) {
-      printError(ctx, {
-        error: 'missing_required_flag',
-        message: `--${required} is required for ${def.name}`,
-        example: def.examples[0],
-      });
-      return EXIT_USAGE;
-    }
+  const prepared = prepareCommandDispatch(ctx, parsed, def, extraParams);
+  if ('exitCode' in prepared) {
+    return prepared.exitCode;
   }
 
-  const params: ThingsParams = {
-    ...flagsToParams(parsed, def.allowedFlags),
-    ...extraParams,
-  };
-
-  const validationError = validateParams(params);
-  if (validationError) {
-    printError(ctx, {
-      error: 'invalid_param',
-      message: validationError,
-      example: def.examples[0],
-    });
-    return EXIT_USAGE;
-  }
-
-  let url: string;
-  try {
-    url = buildThingsUrl(def.name, params);
-  } catch (err) {
-    printError(ctx, {
-      error: 'invalid_param',
-      message: err instanceof Error ? err.message : String(err),
-      example: def.examples[0],
-    });
-    return EXIT_USAGE;
-  }
+  const { params, url } = prepared;
 
   if (parsed.global.dryRun) {
     printSuccess(ctx, {
@@ -188,14 +156,9 @@ async function runJsonUrlCreateFallback(
   reveal?: boolean,
 ): Promise<JsonCreateRunResult> {
   const createPayload = createOps.map((op) => op.raw);
-  const params: ThingsParams = { data: JSON.stringify(createPayload) };
-  if (reveal === true) {
-    params.reveal = true;
-  }
-
   const createDescriptors = createOps.map((op) => op.descriptor);
   const sinceEpoch = epochSecondsBeforeNow();
-  const url = buildThingsUrl('json', params);
+  const url = buildJsonImportUrl(createPayload, { reveal });
   const background = reveal !== true;
   const [opened] = await Promise.all([openThingsUrl(url, { dryRun: false, background }), findThingsDatabasePath()]);
 
@@ -217,11 +180,7 @@ async function runJsonUrlCreateFallback(
 
 export async function runJsonCreates(createOps: JsonCreateOperation[], reveal?: boolean): Promise<JsonCreateRunResult> {
   const createPayload = createOps.map((op) => op.raw);
-  const params: ThingsParams = { data: JSON.stringify(createPayload) };
-  if (reveal === true) {
-    params.reveal = true;
-  }
-  const url = buildThingsUrl('json', params);
+  const url = buildJsonImportUrl(createPayload, { reveal });
 
   if (createOps.length === 0) {
     return { items: [], saved: false, idCapture: undefined, idCaptureExpected: undefined, opened: false, url };
@@ -229,8 +188,8 @@ export async function runJsonCreates(createOps: JsonCreateOperation[], reveal?: 
 
   const allSupportAppleScript = createOps.every((op) => supportsAppleScriptJsonCreate(op));
   if (allSupportAppleScript) {
+    const items: CreatedItemOutput[] = [];
     try {
-      const items: CreatedItemOutput[] = [];
       for (const op of createOps) {
         const created = await createViaAppleScript(op.command, op.params);
         items.push(...created);
@@ -245,6 +204,17 @@ export async function runJsonCreates(createOps: JsonCreateOperation[], reveal?: 
         url,
       };
     } catch {
+      if (items.length > 0) {
+        const saved = await saveCreatedItems(items, 'json');
+        return {
+          items,
+          saved,
+          idCapture: resolveIdCaptureStatus(createOps.length, items.length),
+          idCaptureExpected: createOps.length,
+          opened: true,
+          url,
+        };
+      }
       // Fall back to URL scheme + SQLite poll.
     }
   }

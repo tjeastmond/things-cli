@@ -138,7 +138,7 @@ export function supportsAppleScriptCreate(command: ThingsCommand, params: Things
 }
 
 function escapeAppleScriptString(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n');
 }
 
 function appendPropertyLines(lines: string[], props: Record<string, string | boolean | undefined>): void {

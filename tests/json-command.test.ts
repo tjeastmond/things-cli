@@ -88,6 +88,30 @@ describe('runJsonCreates', () => {
     expect(result.saved).toBe(true);
   });
 
+  test('returns partial idCapture when AppleScript fails mid-batch', async () => {
+    let callCount = 0;
+    setAppleScriptExecutor(async () => {
+      callCount += 1;
+      if (callCount === 1) {
+        return { stdout: 'as-first', stderr: '', exitCode: 0 };
+      }
+      return { stdout: '', stderr: 'not authorized', exitCode: 1 };
+    });
+
+    const payload = [
+      { type: 'to-do', attributes: { title: 'First' } },
+      { type: 'to-do', attributes: { title: 'Second' } },
+    ];
+    const createOps = extractJsonCreateOperations(payload);
+    const result = await runJsonCreates(createOps);
+
+    expect(openCalled).toBe(false);
+    expect(result.items).toEqual([{ id: 'as-first', title: 'First', type: 'todo' }]);
+    expect(result.idCapture).toBe('partial');
+    expect(result.idCaptureExpected).toBe(2);
+    expect(result.saved).toBe(true);
+  });
+
   test('uses URL fallback for nested project items', async () => {
     let asCalled = false;
     setAppleScriptExecutor(async () => {
