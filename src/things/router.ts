@@ -3,7 +3,7 @@ import { getFlag } from '../cli/parser.ts';
 import type { ThingsParams } from '../things/types.ts';
 import { buildThingsUrl, validateParams } from '../things/url.ts';
 import { openThingsUrl } from '../things/open.ts';
-import { extractCreateItems } from '../things/create-items.ts';
+import { extractCreateItems, type JsonCreateOperation, supportsAppleScriptJsonCreate } from '../things/create-items.ts';
 import { epochSecondsBeforeNow, findThingsDatabasePath, waitForCreatedItems } from '../things/db.ts';
 import { appendHistoryEntries } from '../config/history.ts';
 import {
@@ -172,4 +172,82 @@ export async function runCreateCommand(
   }
 
   return runUrlCreateFallback(ctx, parsed, def, params);
+}
+
+export interface JsonCreateRunResult {
+  items: CreatedItemOutput[];
+  saved: boolean;
+  idCapture: ReturnType<typeof resolveIdCaptureStatus>;
+  idCaptureExpected: number | undefined;
+  opened: boolean;
+  url: string;
+}
+
+async function runJsonUrlCreateFallback(
+  createOps: JsonCreateOperation[],
+  reveal?: boolean,
+): Promise<JsonCreateRunResult> {
+  const createPayload = createOps.map((op) => op.raw);
+  const params: ThingsParams = { data: JSON.stringify(createPayload) };
+  if (reveal === true) {
+    params.reveal = true;
+  }
+
+  const createDescriptors = createOps.map((op) => op.descriptor);
+  const sinceEpoch = epochSecondsBeforeNow();
+  const url = buildThingsUrl('json', params);
+  const background = reveal !== true;
+  const [opened] = await Promise.all([openThingsUrl(url, { dryRun: false, background }), findThingsDatabasePath()]);
+
+  let items: CreatedItemOutput[] = [];
+  let idCapture: ReturnType<typeof resolveIdCaptureStatus>;
+  let idCaptureExpected: number | undefined;
+
+  if (opened) {
+    items = await waitForCreatedItems(createDescriptors, { sinceEpoch });
+    idCapture = resolveIdCaptureStatus(createDescriptors.length, items.length);
+    if (idCapture !== undefined) {
+      idCaptureExpected = createDescriptors.length;
+    }
+  }
+
+  const saved = await saveCreatedItems(items, 'json');
+  return { items, saved, idCapture, idCaptureExpected, opened, url };
+}
+
+export async function runJsonCreates(createOps: JsonCreateOperation[], reveal?: boolean): Promise<JsonCreateRunResult> {
+  const createPayload = createOps.map((op) => op.raw);
+  const params: ThingsParams = { data: JSON.stringify(createPayload) };
+  if (reveal === true) {
+    params.reveal = true;
+  }
+  const url = buildThingsUrl('json', params);
+
+  if (createOps.length === 0) {
+    return { items: [], saved: false, idCapture: undefined, idCaptureExpected: undefined, opened: false, url };
+  }
+
+  const allSupportAppleScript = createOps.every((op) => supportsAppleScriptJsonCreate(op));
+  if (allSupportAppleScript) {
+    try {
+      const items: CreatedItemOutput[] = [];
+      for (const op of createOps) {
+        const created = await createViaAppleScript(op.command, op.params);
+        items.push(...created);
+      }
+      const saved = await saveCreatedItems(items, 'json');
+      return {
+        items,
+        saved,
+        idCapture: undefined,
+        idCaptureExpected: undefined,
+        opened: true,
+        url,
+      };
+    } catch {
+      // Fall back to URL scheme + SQLite poll.
+    }
+  }
+
+  return runJsonUrlCreateFallback(createOps, reveal);
 }

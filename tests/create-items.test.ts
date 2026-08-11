@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { extractCreateItems, extractJsonCreateItems, zipCreateItemsWithIds } from '../src/things/create-items.ts';
+import {
+  extractCreateItems,
+  extractJsonCreateItems,
+  extractJsonCreateOperations,
+  extractJsonUpdateOperations,
+  jsonCreateNeedsUrlFallback,
+  supportsAppleScriptJsonCreate,
+  zipCreateItemsWithIds,
+} from '../src/things/create-items.ts';
 
 describe('create item extraction', () => {
   test('extractCreateItems handles single add title', () => {
@@ -30,6 +38,33 @@ describe('create item extraction', () => {
       { title: 'Create me', type: 'todo' },
       { title: 'Project', type: 'project' },
     ]);
+  });
+
+  test('extractJsonUpdateOperations collects update operations', () => {
+    const create = { type: 'to-do', attributes: { title: 'Create me' } };
+    const update = { type: 'to-do', operation: 'update', id: 'x', attributes: { title: 'Updated' } };
+    const payload = [create, update];
+    expect(extractJsonUpdateOperations(payload)).toEqual([update]);
+    expect(extractJsonCreateOperations(payload)).toHaveLength(1);
+  });
+
+  test('jsonCreateNeedsUrlFallback detects nested project items', () => {
+    expect(
+      jsonCreateNeedsUrlFallback({
+        type: 'project',
+        attributes: {
+          title: 'Shopping',
+          items: [{ type: 'to-do', attributes: { title: 'Milk' } }],
+        },
+      }),
+    ).toBe(true);
+  });
+
+  test('supportsAppleScriptJsonCreate accepts simple to-do', () => {
+    const [op] = extractJsonCreateOperations([{ type: 'to-do', attributes: { title: 'Buy milk', when: 'today' } }]);
+    expect(op).toBeDefined();
+    expect(supportsAppleScriptJsonCreate(op!)).toBe(true);
+    expect(op!.params).toMatchObject({ title: 'Buy milk', when: 'today' });
   });
 
   test('zipCreateItemsWithIds pairs by index', () => {
