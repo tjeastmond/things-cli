@@ -1,12 +1,16 @@
 import type { ParsedArgs } from '../cli/parser.ts';
 import { getBooleanFlag, getFlag } from '../cli/parser.ts';
 import type { OutputContext } from '../cli/output.ts';
-import { printError, printSuccess } from '../cli/output.ts';
+import { printError, printSuccess, resolveIdCaptureStatus } from '../cli/output.ts';
 import { EXIT_ERROR, EXIT_USAGE } from '../cli/exit-codes.ts';
 import { resolveAuthToken } from '../config/store.ts';
+import { appendHistoryEntries } from '../config/history.ts';
 import { buildThingsUrl } from '../things/url.ts';
 import { openThingsUrl } from '../things/open.ts';
+import { extractJsonCreateItems } from '../things/create-items.ts';
+import { epochSecondsBeforeNow, findThingsDatabasePath, waitForCreatedItems } from '../things/db.ts';
 import { printSubcommandHelp } from './shared.ts';
+import type { CreatedItemOutput } from '../cli/output.ts';
 
 const JSON_HELP = {
   description: 'Import todos/projects from JSON into Things.',
@@ -114,6 +118,9 @@ export async function runJson(ctx: OutputContext, parsed: ParsedArgs): Promise<n
     extraParams['auth-token'] = token;
   }
 
+  const createDescriptors = extractJsonCreateItems(parsedJson);
+  const sinceEpoch = createDescriptors.length > 0 ? epochSecondsBeforeNow() : 0;
+
   let url: string;
   try {
     const minified = JSON.stringify(parsedJson);
@@ -135,12 +142,45 @@ export async function runJson(ctx: OutputContext, parsed: ParsedArgs): Promise<n
 
   try {
     const background = reveal !== true;
-    const opened = await openThingsUrl(url, { dryRun: parsed.global.dryRun, background });
+    const shouldResolveIds = createDescriptors.length > 0 && !parsed.global.dryRun;
+    const [opened] = await Promise.all([
+      openThingsUrl(url, { dryRun: parsed.global.dryRun, background }),
+      shouldResolveIds ? findThingsDatabasePath() : Promise.resolve(null),
+    ]);
+
+    let items: CreatedItemOutput[] | undefined;
+    let saved = false;
+    let idCapture: ReturnType<typeof resolveIdCaptureStatus>;
+    let idCaptureExpected: number | undefined;
+
+    if (shouldResolveIds && opened) {
+      items = await waitForCreatedItems(createDescriptors, { sinceEpoch });
+      idCapture = resolveIdCaptureStatus(createDescriptors.length, items.length);
+      if (idCapture !== undefined) {
+        idCaptureExpected = createDescriptors.length;
+      }
+      if (items.length > 0) {
+        await appendHistoryEntries(
+          items.map((item) => ({
+            id: item.id,
+            title: item.title,
+            type: item.type,
+            command: 'json',
+          })),
+        );
+        saved = true;
+      }
+    }
+
     printSuccess(ctx, {
       command: 'json',
       url,
       opened,
       background,
+      items,
+      saved: saved || undefined,
+      idCapture,
+      idCaptureExpected,
     });
     return 0;
   } catch (err) {

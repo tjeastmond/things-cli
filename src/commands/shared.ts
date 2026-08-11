@@ -106,6 +106,7 @@ export async function runThingsCommand(
   try {
     const background = shouldOpenInBackground(def.name, params);
     const opened = await openThingsUrl(url, { dryRun: parsed.global.dryRun, background });
+
     printSuccess(ctx, {
       command: def.name,
       url,
