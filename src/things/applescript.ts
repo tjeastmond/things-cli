@@ -263,3 +263,122 @@ export async function createViaAppleScript(
       return [];
   }
 }
+
+export type ThingsListScope = 'inbox' | 'today';
+
+export interface ThingsReadItem {
+  id: string;
+  title: string;
+  type: 'todo';
+}
+
+export interface ThingsReadItemDetail {
+  id: string;
+  title: string;
+  type: HistoryItemType;
+  notes?: string;
+  status?: string;
+}
+
+const LIST_SCOPE_TO_NAME: Record<ThingsListScope, string> = {
+  inbox: 'Inbox',
+  today: 'Today',
+};
+
+function parseListLine(line: string): ThingsReadItem | null {
+  const tabIndex = line.indexOf('\t');
+  if (tabIndex <= 0) {
+    return null;
+  }
+  const id = line.slice(0, tabIndex);
+  const title = line.slice(tabIndex + 1);
+  if (id.length === 0 || title.length === 0) {
+    return null;
+  }
+  return { id, title, type: 'todo' };
+}
+
+function parseListOutput(stdout: string): ThingsReadItem[] {
+  if (stdout.length === 0) {
+    return [];
+  }
+
+  const items: ThingsReadItem[] = [];
+  for (const line of stdout.split('\n')) {
+    const item = parseListLine(line);
+    if (item) {
+      items.push(item);
+    }
+  }
+  return items;
+}
+
+function buildListTodosScript(listName: string): string {
+  const escapedListName = escapeAppleScriptString(listName);
+  return [
+    'tell application "Things3"',
+    `  set output to ""`,
+    `  repeat with t in to dos of list "${escapedListName}"`,
+    '    if output is not "" then set output to output & linefeed',
+    '    set output to output & (id of t as text) & tab & (name of t as text)',
+    '  end repeat',
+    '  return output',
+    'end tell',
+  ].join('\n');
+}
+
+export async function listTodos(scope: ThingsListScope): Promise<ThingsReadItem[]> {
+  const stdout = await runAppleScript(buildListTodosScript(LIST_SCOPE_TO_NAME[scope]));
+  return parseListOutput(stdout);
+}
+
+function parseDetailLine(stdout: string): ThingsReadItemDetail {
+  const parts = stdout.split('\t');
+  if (parts.length < 3) {
+    throw new AppleScriptError('Invalid get response from Things', '', 1);
+  }
+
+  const [typeRaw, id, title, notes, status] = parts;
+  if ((typeRaw !== 'todo' && typeRaw !== 'project') || !id || !title) {
+    throw new AppleScriptError('Invalid get response from Things', '', 1);
+  }
+
+  return {
+    type: typeRaw,
+    id,
+    title,
+    notes: notes && notes.length > 0 ? notes : undefined,
+    status: status && status.length > 0 ? status : undefined,
+  };
+}
+
+function buildGetByIdScript(id: string): string {
+  const escapedId = escapeAppleScriptString(id);
+  return [
+    'tell application "Things3"',
+    '  set itemType to missing value',
+    '  set theItem to missing value',
+    '  try',
+    `    set theItem to first to do whose id is "${escapedId}"`,
+    '    set itemType to "todo"',
+    '  end try',
+    '  if theItem is missing value then',
+    '    try',
+    `      set theItem to first project whose id is "${escapedId}"`,
+    '      set itemType to "project"',
+    '    end try',
+    '  end if',
+    '  if theItem is missing value then',
+    '    error "Item not found" number 404',
+    '  end if',
+    '  set itemNotes to notes of theItem',
+    '  set itemStatus to status of theItem as text',
+    '  return itemType & tab & (id of theItem as text) & tab & (name of theItem as text) & tab & itemNotes & tab & itemStatus',
+    'end tell',
+  ].join('\n');
+}
+
+export async function getThingById(id: string): Promise<ThingsReadItemDetail> {
+  const stdout = await runAppleScript(buildGetByIdScript(id));
+  return parseDetailLine(stdout);
+}

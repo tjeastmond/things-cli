@@ -3,6 +3,8 @@ import {
   AppleScriptError,
   createProject,
   createTodo,
+  getThingById,
+  listTodos,
   paramsToCreateProjectProps,
   paramsToCreateTodoProps,
   runAppleScript,
@@ -169,5 +171,71 @@ describe('AppleScriptError', () => {
     const err = new AppleScriptError('failed', 'stderr', 1);
     expect(err).toBeInstanceOf(Error);
     expect(err).toBeInstanceOf(AppleScriptError);
+  });
+});
+
+describe('listTodos', () => {
+  afterEach(() => {
+    setAppleScriptExecutor(null);
+  });
+
+  test('parses tab-delimited inbox todos', async () => {
+    setAppleScriptExecutor(async () => ({
+      stdout: 'id-1\tBuy milk\nid-2\tWalk dog',
+      stderr: '',
+      exitCode: 0,
+    }));
+
+    await expect(listTodos('inbox')).resolves.toEqual([
+      { id: 'id-1', title: 'Buy milk', type: 'todo' },
+      { id: 'id-2', title: 'Walk dog', type: 'todo' },
+    ]);
+  });
+
+  test('returns empty array for empty list', async () => {
+    setAppleScriptExecutor(async () => ({
+      stdout: '',
+      stderr: '',
+      exitCode: 0,
+    }));
+
+    await expect(listTodos('today')).resolves.toEqual([]);
+  });
+});
+
+describe('getThingById', () => {
+  afterEach(() => {
+    setAppleScriptExecutor(null);
+  });
+
+  test('parses todo detail line', async () => {
+    setAppleScriptExecutor(async () => ({
+      stdout: 'todo\tabc123\tBuy milk\tNeed 2%\topen',
+      stderr: '',
+      exitCode: 0,
+    }));
+
+    await expect(getThingById('abc123')).resolves.toEqual({
+      type: 'todo',
+      id: 'abc123',
+      title: 'Buy milk',
+      notes: 'Need 2%',
+      status: 'open',
+    });
+  });
+
+  test('parses project without notes', async () => {
+    setAppleScriptExecutor(async () => ({
+      stdout: 'project\tproj-1\tVacation\t\topen',
+      stderr: '',
+      exitCode: 0,
+    }));
+
+    await expect(getThingById('proj-1')).resolves.toEqual({
+      type: 'project',
+      id: 'proj-1',
+      title: 'Vacation',
+      status: 'open',
+    });
   });
 });

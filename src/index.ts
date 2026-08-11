@@ -13,6 +13,8 @@ import { runVersion } from './commands/version.ts';
 import { runJson } from './commands/json.ts';
 import { runConfig } from './commands/config.ts';
 import { runHistory } from './commands/history.ts';
+import { runList } from './commands/list.ts';
+import { runGet } from './commands/get.ts';
 import { runHelp, runAgents } from './commands/help.ts';
 import { ensureThingsReady } from './things/runtime.ts';
 
@@ -26,6 +28,8 @@ const COMMANDS = [
   'version',
   'json',
   'history',
+  'list',
+  'get',
   'config',
   'help',
   'agents',
@@ -40,6 +44,8 @@ const DISPATCH_COMMANDS = new Set<CommandName>([
   'search',
   'version',
   'json',
+  'list',
+  'get',
 ]);
 
 type CommandName = (typeof COMMANDS)[number];
@@ -110,6 +116,10 @@ async function main(): Promise<number> {
       return runJson(ctx, parsed);
     case 'history':
       return runHistory(ctx, parsed);
+    case 'list':
+      return runList(ctx, parsed);
+    case 'get':
+      return runGet(ctx, parsed);
     case 'config':
       return runConfig(ctx, parsed);
     case 'help':

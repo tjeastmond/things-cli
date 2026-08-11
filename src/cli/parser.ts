@@ -15,7 +15,7 @@ export interface ParsedArgs {
 
 const GLOBAL_FLAGS = new Set(['json', 'dry-run', 'help', 'auth-token']);
 
-const BOOLEAN_FLAG_NAMES = new Set(['completed', 'canceled', 'reveal', 'stdin']);
+const BOOLEAN_FLAG_NAMES = new Set(['completed', 'canceled', 'reveal', 'stdin', 'inbox', 'today']);
 
 /** Commands whose first non-flag argument is a subcommand name (not a positional value). */
 const COMMANDS_WITH_SUBCOMMANDS = new Set(['config']);
