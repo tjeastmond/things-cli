@@ -97,7 +97,7 @@ export function formatGlobalHelp(mode: 'help' | 'agents'): string {
     ]),
     section('Limitations', [
       textLine('URL scheme alone cannot list or read todos; list/get use AppleScript.'),
-      textLine('add / add-project try AppleScript first for sync IDs; URL + DB poll is fallback.'),
+      textLine('add / add-project / json creates try AppleScript first for sync IDs; URL + DB poll is fallback.'),
       textLine('Use things history to review saved title + ID pairs.'),
     ]),
     section('JSON Output', [

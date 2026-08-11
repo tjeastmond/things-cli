@@ -57,14 +57,14 @@ Whenever you rebuild or change the CLI:
 
 - URL scheme alone cannot list/read; use `things list --inbox|--today` and `things get --id` (AppleScript, Things must be running)
 - Dispatch commands require Things 3 installed and running; guard skips on `--dry-run` and for local-only commands (`config`, `history`, `help`, `agents`)
-- `add` / `add-project` use AppleScript first (`src/things/applescript.ts`); URL + SQLite poll is fallback only
+- `add` / `add-project` / top-level `json` creates use AppleScript first (`src/things/applescript.ts`); URL + SQLite poll is fallback only
 - Created item IDs from AppleScript are synchronous; fallback path polls local Things SQLite after add/add-project/json
 - `THINGS_DB` env overrides the SQLite path for ID capture fallback (`resolveThingsDbPathFromEnv()` in `src/things/db.ts`); tests use `setThingsDbPathOverride()`
 - When ID resolution fails or is partial, success JSON includes `idCapture: "failed" | "partial"` (human: `ID capture: no match` or `ID capture: partial (n/m)`)
 - Use `things history` / `things history --id <id> --json` to review saved title + ID pairs from `~/.config/things/history.json` for later `update` / `show`
 - `--creation-date` and `--completion-date` (ISO8601) supported on add, add-project, update, and update-project
 - Auth token stored at `~/.config/things/config.json`; resolved via `--auth-token` → `THINGS_AUTH_TOKEN` → config file
-- v2 phase 1: AppleScript create for add/add-project; v2 phase 2: `list` / `get` read commands; update/show/search stay URL scheme; `PLAN.md` tracks v2 phases
+- v2 phase 1: AppleScript create for add/add-project; v2 phase 2: `list` / `get` read commands; v2 phase 3: `json` top-level creates via router; update/show/search stay URL scheme; `PLAN.md` tracks v2 phases
 - Help styling: bold baby-blue headers (`chalk.blueBright`), yellow command names, muted gray flags/examples; formatters in `src/ui/help.ts`, newline normalization in `src/cli/help-output.ts`
 - Compile uses `scripts/build.ts` with `bun build --compile`
 - Operational commands use plain JSON/text output so agents never parse styled help

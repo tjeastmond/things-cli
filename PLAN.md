@@ -57,12 +57,13 @@ Each candidate item is scored 1–5 on six criteria. **Include in plan if averag
 
 ---
 
-## Current state (v1 complete, v2 phase 1–2 shipped)
+## Current state (v1 complete, v2 phase 1–3 shipped)
 
 - URL scheme commands: add, add-project, update, update-project, show, search, version, json
 - **Runtime guard**: Things 3 must be installed and running for dispatch commands (V1-1/V1-2)
 - **AppleScript create** (v2 phase 1): `add` / `add-project` try AppleScript first; URL + SQLite poll on failure or unsupported flags
 - **AppleScript read** (v2 phase 2): `list --inbox|--today`, `get --id` via AppleScript
+- **JSON create router** (v2 phase 3): top-level `json` creates try AppleScript first; URL + SQLite poll fallback; updates stay URL + auth
 - Background dispatch (`open -g`) for URL fallback; `--reveal` for foreground
 - Local history: `~/.config/things/history.json` (title + id)
 - ID capture fallback: read-only SQLite poll when AppleScript unavailable (no x-callback; avoids browser)
@@ -168,8 +169,10 @@ src/index.ts
 | A     | Runtime module + tests + index gate     | **Done** |
 | B     | idCapture feedback + docs               | **Done** |
 | C     | AppleScript create + router (V2-1–V2-4) | **Done** |
+| D     | Read layer list/get (V2-5, V2-7)        | **Done** |
+| E     | JSON create router (V2-6)               | **Done** |
 
-Next (v2 phase 3): route `json` creates through router (V2-6).
+Next (v2 phase 4 / optional): TUI over read layer (V2-8).
 
 ---
 

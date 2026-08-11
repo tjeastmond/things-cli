@@ -94,7 +94,7 @@ cat plan.json | things json --stdin --json
 
 ## Capabilities
 
-- **Create** via AppleScript-first (`add`, `add-project`) with URL + SQLite poll fallback
+- **Create** via AppleScript-first (`add`, `add-project`, top-level `json` creates) with URL + SQLite poll fallback
 - **Read** via AppleScript (`list --inbox|--today`, `get --id`) — requires Things running
 - **Update / navigate** via URL scheme (`update`, `show`, `search`, etc.)
 
@@ -112,7 +112,7 @@ cat plan.json | things json --stdin --json
 
 - **AppleScript create path** (phase 1): done — synchronous IDs without SQLite poll when AppleScript succeeds
 - **Read layer** (phase 2): done — `things list --inbox|--today`, `things get --id`
-- **JSON import router** (phase 3): route top-level creates through AppleScript router
+- **JSON import router** (phase 3): done — top-level `json` creates via AppleScript router; updates stay URL + auth
 - **TUI**: optional interactive browser when no flags; `--json` bypasses TUI for agents
 
 ## Development

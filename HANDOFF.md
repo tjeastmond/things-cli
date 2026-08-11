@@ -7,7 +7,7 @@ Last updated: 2026-08-11.
 
 ## Mission
 
-**v1 is complete.** **v2 phase 1 (AppleScript-first create) is done.** **v2 phase 2 (read layer) is done.** Next priority: **v2 phase 3 (JSON import router)**.
+**v1 is complete.** **v2 phase 1 (AppleScript-first create) is done.** **v2 phase 2 (read layer) is done.** **v2 phase 3 (JSON import router) is done.** Next priority: **v2 phase 4 (optional TUI)** or user review/push.
 
 Strategic direction: hybrid CLI — AppleScript for create + read (sync IDs), URL scheme for update/navigate, SQLite poll as fallback only.
 
@@ -24,7 +24,7 @@ Strategic direction: hybrid CLI — AppleScript for create + read (sync IDs), UR
 
 ## Uncommitted work (review before commit)
 
-None — phase 2 read layer committed locally. Verify before push:
+None — phase 3 JSON router committed locally. Verify before push:
 
 ```bash
 bun run check    # typecheck + tests + format
@@ -59,7 +59,7 @@ things history --json
 
 1. **AppleScript create** (`src/things/applescript.ts`) — `runAppleScript()`, `createTodo()`, `createProject()`; injectable executor for tests.
 2. **Create router** (`src/things/router.ts`) — `runCreateCommand()` tries AppleScript first, falls back to URL + SQLite poll.
-3. **Wired** — `add` and `add-project` use router; update/show/search/json stay on URL path.
+3. **Wired** — `add`, `add-project`, and top-level `json` creates use router; update/show/search/json updates stay on URL path.
 4. **Supported AS flags** — title, notes, tags, when (today/someday/anytime), list, area, completed/canceled, reveal. Unsupported flags (bulk titles, checklist-items, deadlines, dates, nested to-dos, etc.) route to URL fallback.
 
 ### v2 phase 2 (complete — PLAN V2-5, V2-7)
@@ -67,6 +67,11 @@ things history --json
 1. **AppleScript read** (`src/things/applescript.ts`) — `listTodos()`, `getThingById()`; injectable executor for tests.
 2. **Commands** — `things list --inbox|--today --json`, `things get --id <id> --json`.
 3. **Gated** — `list` and `get` require Things running (dispatch commands).
+
+### v2 phase 3 (complete — PLAN V2-6)
+
+1. **JSON create router** — top-level creates in `json` command go through `router.ts` (AppleScript first, URL + DB poll fallback).
+2. **Updates unchanged** — update operations in JSON payload stay on URL scheme + auth token.
 
 ### Architecture today
 
@@ -79,7 +84,7 @@ src/index.ts
         │     └── url.ts + db.ts   ← fallback (URL open + poll)
         ├── list.ts / get.ts  → applescript.ts (read)
         ├── shared.ts         # runThingsCommand → URL (non-create)
-        ├── json.ts           # custom JSON import (URL + DB poll today)
+        ├── json.ts           # JSON import: creates → router; updates → URL + auth
         └── history.ts        # read local history only
 ```
 
@@ -102,18 +107,14 @@ Key modules:
 | V1-6–V1-10 | launch, doctor, TUI, etc.                 | **Deferred/rejected** per rubric |
 | V2-1–V2-4  | AppleScript + router + wired add          | **Done**                         |
 | V2-5–V2-7  | Read layer (`list`, `get`)                | **Done**                         |
-| V2-6       | Route `json` creates through router       | **Phase 3**                      |
+| V2-6       | Route `json` creates through router       | **Done**                         |
 | V2-8       | Optional TUI                              | **Phase 4 / optional**           |
 
 ---
 
 ## Your next tasks (ordered)
 
-### 1. v2 phase 3 — JSON import router
-
-- Route top-level creates in `json` command through `router.ts`; updates stay URL + auth
-
-### 2. User review
+### 1. User review
 
 - OK to push after their review?
 
