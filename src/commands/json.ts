@@ -4,7 +4,7 @@ import type { OutputContext } from '../cli/output.ts';
 import { printError, printSuccess, type CreatedItemOutput } from '../cli/output.ts';
 import { EXIT_ERROR, EXIT_USAGE } from '../cli/exit-codes.ts';
 import { resolveAuthToken } from '../config/store.ts';
-import { buildThingsUrl } from '../things/url.ts';
+import { buildJsonImportUrl } from '../things/url.ts';
 import { openThingsUrl } from '../things/open.ts';
 import { extractJsonCreateOperations, extractJsonUpdateOperations } from '../things/create-items.ts';
 import { runJsonCreates } from '../things/router.ts';
@@ -49,17 +49,6 @@ async function readJsonInput(parsed: ParsedArgs): Promise<string | null> {
   }
 
   return null;
-}
-
-function buildJsonUrl(data: unknown, options: { reveal?: boolean; authToken?: string }): string {
-  const params: Record<string, string | boolean> = { data: JSON.stringify(data) };
-  if (options.reveal === true) {
-    params.reveal = true;
-  }
-  if (options.authToken) {
-    params['auth-token'] = options.authToken;
-  }
-  return buildThingsUrl('json', params);
 }
 
 export async function runJson(ctx: OutputContext, parsed: ParsedArgs): Promise<number> {
@@ -111,7 +100,7 @@ export async function runJson(ctx: OutputContext, parsed: ParsedArgs): Promise<n
 
   let url: string;
   try {
-    url = buildJsonUrl(parsedJson, { reveal, authToken });
+    url = buildJsonImportUrl(parsedJson, { reveal, authToken });
   } catch (err) {
     printError(ctx, {
       error: 'invalid_json',
@@ -149,7 +138,7 @@ export async function runJson(ctx: OutputContext, parsed: ParsedArgs): Promise<n
     }
 
     if (updateOps.length > 0) {
-      const updateUrl = buildJsonUrl(updateOps, { reveal, authToken });
+      const updateUrl = buildJsonImportUrl(updateOps, { reveal, authToken });
       const updateOpened = await openThingsUrl(updateUrl, { dryRun: false, background });
       opened = opened || updateOpened;
     }

@@ -44,6 +44,17 @@ export function buildJsonUrl(jsonData: string): string {
   return buildThingsUrl('json', { data: minified });
 }
 
+export function buildJsonImportUrl(data: unknown, options: { reveal?: boolean; authToken?: string } = {}): string {
+  const params: ThingsParams = { data: JSON.stringify(data) };
+  if (options.reveal === true) {
+    params.reveal = true;
+  }
+  if (options.authToken) {
+    params['auth-token'] = options.authToken;
+  }
+  return buildThingsUrl('json', params);
+}
+
 export function validateParams(params: ThingsParams): string | null {
   for (const [key, value] of Object.entries(params)) {
     if (typeof value !== 'string') {

@@ -167,12 +167,6 @@ export function extractJsonUpdateOperations(data: unknown): Record<string, unkno
   return updates;
 }
 
-const CREATE_COMMANDS = new Set<ThingsCommand>(['add', 'add-project']);
-
-export function commandCapturesCreatedItems(command: ThingsCommand): boolean {
-  return CREATE_COMMANDS.has(command);
-}
-
 export function extractCreateItems(command: ThingsCommand, params: ThingsParams): CreateItemDescriptor[] {
   switch (command) {
     case 'add': {

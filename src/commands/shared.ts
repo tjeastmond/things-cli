@@ -59,12 +59,14 @@ export function getStringParam(parsed: ParsedArgs, name: string): string | undef
   return getFlag(parsed.flags, name);
 }
 
-export async function runThingsCommand(
+export type PreparedCommandDispatch = { exitCode: number } | { params: ThingsParams; url: string };
+
+export function prepareCommandDispatch(
   ctx: OutputContext,
   parsed: ParsedArgs,
   def: CommandDef,
   extraParams?: ThingsParams,
-): Promise<number> {
+): PreparedCommandDispatch {
   for (const required of def.requiredFlags ?? []) {
     if (!getFlag(parsed.flags, required)) {
       printError(ctx, {
@@ -72,7 +74,7 @@ export async function runThingsCommand(
         message: `--${required} is required for ${def.name}`,
         example: def.examples[0],
       });
-      return EXIT_USAGE;
+      return { exitCode: EXIT_USAGE };
     }
   }
 
@@ -88,7 +90,7 @@ export async function runThingsCommand(
       message: validationError,
       example: def.examples[0],
     });
-    return EXIT_USAGE;
+    return { exitCode: EXIT_USAGE };
   }
 
   let url: string;
@@ -100,8 +102,24 @@ export async function runThingsCommand(
       message: err instanceof Error ? err.message : String(err),
       example: def.examples[0],
     });
-    return EXIT_USAGE;
+    return { exitCode: EXIT_USAGE };
   }
+
+  return { params, url };
+}
+
+export async function runThingsCommand(
+  ctx: OutputContext,
+  parsed: ParsedArgs,
+  def: CommandDef,
+  extraParams?: ThingsParams,
+): Promise<number> {
+  const prepared = prepareCommandDispatch(ctx, parsed, def, extraParams);
+  if ('exitCode' in prepared) {
+    return prepared.exitCode;
+  }
+
+  const { params, url } = prepared;
 
   try {
     const background = shouldOpenInBackground(def.name, params);

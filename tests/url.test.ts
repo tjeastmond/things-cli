@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildJsonUrl, buildThingsUrl } from '../src/things/url.ts';
+import { buildJsonImportUrl, buildJsonUrl, buildThingsUrl } from '../src/things/url.ts';
 
 describe('buildThingsUrl', () => {
   test('add with title encodes spaces', () => {
@@ -106,5 +106,16 @@ describe('buildJsonUrl', () => {
     expect(url).toContain('data=');
     expect(url).not.toContain('%0A');
     expect(decodeURIComponent(url.split('data=')[1]!)).toBe('[{"type":"to-do","attributes":{"title":"Buy milk"}}]');
+  });
+});
+
+describe('buildJsonImportUrl', () => {
+  test('includes reveal and auth-token when provided', () => {
+    const url = buildJsonImportUrl([{ type: 'to-do', attributes: { title: 'Buy milk' } }], {
+      reveal: true,
+      authToken: 'secret',
+    });
+    expect(url).toContain('reveal=true');
+    expect(url).toContain('auth-token=secret');
   });
 });
