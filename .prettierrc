@@ -4,5 +4,14 @@
   "trailingComma": "all",
   "tabWidth": 2,
   "useTabs": false,
-  "printWidth": 120
+  "printWidth": 120,
+  "overrides": [
+    {
+      "files": ["*.md", "**/*.md"],
+      "options": {
+        "proseWrap": "preserve",
+        "printWidth": 120
+      }
+    }
+  ]
 }
