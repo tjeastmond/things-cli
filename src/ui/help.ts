@@ -62,11 +62,13 @@ export function formatGlobalHelp(mode: 'help' | 'agents'): string {
         commandRow('search', 'Open search'),
         commandRow('version', 'Show Things version'),
         commandRow('json', 'Import from JSON file/stdin'),
+        commandRow('history', 'Review saved created items (title + ID)'),
         commandRow('config', 'Manage auth token'),
         commandRow('agents', 'Agent onboarding guide'),
       ]),
       section('Examples', [
         example('things add "Buy milk" --json'),
+        example('things history --json'),
         example('things show --id today'),
         example('things --dry-run add "Test"'),
         example('things add --help'),
@@ -77,6 +79,7 @@ export function formatGlobalHelp(mode: 'help' | 'agents'): string {
   return [
     section('Prerequisites', [
       textLine('• macOS with Things 3 installed'),
+      textLine('• Things 3 must be running for dispatch commands (add, update, show, search, json, etc.)'),
       textLine('• Enable URL scheme: Things → Settings → General → Things URLs'),
       textLine('• Auth token for update/json-with-updates: Settings → General → Manage'),
       textLine('• Store token: things config set-token <token>'),
@@ -84,14 +87,29 @@ export function formatGlobalHelp(mode: 'help' | 'agents'): string {
     section('Limitations (V1)', [
       theme.warning(' Cannot list or read todos — URL scheme is write/navigate only.'),
       textLine('Use Things app or wait for v2 AppleScript read layer.'),
-      textLine('Obtain IDs via Share → Copy Link on a todo/project.'),
+      textLine('add / add-project try AppleScript first for sync IDs; URL + DB poll is fallback.'),
+      textLine('Use things history to review saved title + ID pairs.'),
     ]),
     section('JSON Output', [
       textLine('Always pass --json for machine parsing:'),
       example('things add "Task" --json'),
-      theme.muted(' Success: {"ok":true,"command":"add","url":"...","opened":true,"background":true}'),
-      textLine('opened = URL dispatched; background = Things stays in background (open -g).'),
+      theme.muted(
+        ' Success: {"ok":true,"command":"add","url":"...","opened":true,"background":true,"items":[{"id":"...","title":"Task","type":"todo"}],"saved":true}',
+      ),
+      textLine('opened = dispatched to Things; background = Things stays in background (open -g on URL fallback).'),
+      textLine(
+        'items = created IDs (AppleScript when supported, else SQLite poll); saved = ~/.config/things/history.json.',
+      ),
+      textLine(
+        'idCapture = "failed" or "partial" only on URL fallback when DB poll misses (duplicate title? slow sync?).',
+      ),
       textLine('Use --reveal to navigate to the created item in Things (foreground).'),
+    ]),
+    section('Saved History', [
+      textLine('Created todos and projects are saved locally with title + ID.'),
+      example('things history'),
+      example('things history --id <id> --json'),
+      textLine('Use saved IDs with things update --id <id> or things show --id <id>.'),
     ]),
     section('Commands With --json Examples', [
       example('things add "Buy milk" --when today --json'),
